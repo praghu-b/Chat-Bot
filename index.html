@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: 
+                /* url('assets/images/pattern.jpg'), */
+                linear-gradient(to right, #4f46e5, #3b82f6);
+            background-size: cover; /* Ensure the pattern covers the entire background */
+        }
+        .chat-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border: 2px solid #3b82f6; /* Updated border color */
+            transition: transform 0.2s; /* Add a hover effect */
+            width: 70%; /* Set width for chat container */
+            position: relative; /* Position relative for sticker effect */
+            /* overflow: hidden; */
+        }
+        .chat-container:hover {
+            transform: scale(1.02); /* Slightly enlarge on hover */
+        }
+        .input-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .input-container input {
+            flex: 1;
+            margin-right: 10px;
+            border: 2px solid #3b82f6; /* Updated border color */
+            border-radius: 5px; /* Rounded corners */
+            padding: 10px; /* Add padding */
+        }
+        .input-container input:focus {
+            outline: none;
+            border-color: #2563eb; /* Change border color on focus */
+            box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); /* Updated shadow color on focus */
+        }
+        .input-container button {
+            transition: background-color 0.3s; /* Smooth transition for button */
+            background-color: #3b82f6; /* Updated button background color */
+        }
+        .input-container button:hover {
+            background-color: #2563eb; /* Darker blue on hover */
+        }
+        .chat-message {
+            margin-bottom: 10px; /* Space between messages */
+            display: flex;
+            justify-content: flex-start; /* Align messages to the left */
+            opacity: 0; /* Start hidden for animation */
+            transform: translateY(20px); /* Start below */
+            animation: slideIn 0.5s forwards; /* Animation for sliding in */
+        }
+        @keyframes slideIn {
+            to {
+                opacity: 1; /* Fade in */
+                transform: translateY(0); /* Move to original position */
+            }
+        }
+        .user-message {
+            color: #1d4ed8; /* User message color */
+            font-weight: bold;
+            background-color: #d1e7fd; /* Light blue background for user messages */
+            border-radius: 10px;
+            padding: 10px;
+            margin-left: auto; /* Push user messages to the right */
+            max-width: 70%; /* Limit width */
+            text-align: right; /* Align text to the right */
+        }
+        .bot-message {
+            color: #7c0dc2; /* Bot message text color */
+            font-weight: bold;
+            background-color: #e2b5fe; /* Updated bot message color */
+            border-radius: 10px;
+            padding: 10px;
+            max-width: 70%; /* Limit width */
+            text-align: left; /* Align text to the left */
+        }
+        .flex-container {
+            display: flex; /* Use flexbox for side-by-side layout */
+            align-items: flex-start; /* Align items to the top */
+            width: 80%; /* Set width for the flex container */
+            margin: auto; /* Center the flex container */
+            flex-direction: column; /* Change to column for vertical alignment */
+            align-items: center; /* Center items vertically */
+        }
+        .logo {
+            max-width: 200px; /* Adjusted logo size for corner placement */
+            position: absolute; /* Position absolute for corner placement */
+            top: -70px; /* Distance from the top */
+            left: -70px; /* Distance from the left */
+            border-radius: 50%; /* Changed to circle border */
+            border: 5px dashed #3b82f6; /* Changed to dashed border for stamp effect */
+            padding: 5px; /* Added padding for better alignment */
+            background-color: white; /* Added background color to enhance stamp effect */
+        }
+        .sticker {
+            position: absolute; /* Position absolute for sticker effect */
+            top: -50px; /* Adjust position to overlap */
+            left: 50%; /* Center horizontally */
+            transform: translateX(-50%); /* Center alignment */
+            z-index: 1; /* Ensure sticker is above chat container */
+            width: 100px; /* Set width for sticker */
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-center items-center h-screen">
+    <div class="flex-container">
+        <div class="chat-container p-6">
+            <img src="assets/images/logo.png" alt="Chatbot Logo" class="logo"> <!-- Moved logo to chat container -->
+            <h1 class="text-4xl font-bold text-gray-800 mb-6 text-center">Chatbot</h1>
+            <div id="chatbox" class="h-80 overflow-y-auto p-4 bg-gray-100 border border-gray-300 rounded-lg mb-4">
+                <!-- Chat messages will be displayed here -->
+            </div>
+            <div class="input-container">
+                <input id="userInput" type="text" placeholder="Type a message..." class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="sendMessage()" class="p-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition duration-200">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chatHistory = [];
+        function sendMessage() {
+            var userText = document.getElementById("userInput").value;
+            chatHistory.push({user: userText, bot: ""}); // Add user message to chat history
+            updateChatbox();
+            document.getElementById("userInput").value = ''; // Clear input field
+
+            fetch(`http://localhost:5000/get?msg=${encodeURIComponent(userText)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.response) {
+                        chatHistory[chatHistory.length - 1].bot = data.response; // Update last bot response
+                    } else {
+                        chatHistory[chatHistory.length - 1].bot = "Sorry, I didn't understand that."; // Default response
+                    }
+                    updateChatbox(false); // Pass false to prevent scrolling
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Failed to send message. Please try again.');
+                });
+        }
+
+        function updateChatbox(scrollToBottom = true) {
+            const chatbox = document.getElementById("chatbox");
+            chatbox.innerHTML = chatHistory.map((chat) => {
+                return `<div class="chat-message"><p class="user-message">${chat.user}</p></div><div class="chat-message"><p class="bot-message">${chat.bot}</p></div>`;
+            }).join('');
+            if (scrollToBottom) {
+                chatbox.scrollTop = chatbox.scrollHeight; // Scroll to the bottom
+            }
+        }
+    </script>
+</body>
+</html>
